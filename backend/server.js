@@ -1,22 +1,32 @@
-
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, WebSocket } from 'ws';
 import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-const PORT = process.env.PORT || 3000;
-const VOTOS_FILE = 'votos.json';
+const PORT = Number(process.env.PORT) || 3000;
+const BACKEND_DIR = path.dirname(fileURLToPath(import.meta.url));
+const VOTOS_FILE = path.join(BACKEND_DIR, 'votos.json');
 
 // Initialize votes
 let votos = [0, 0, 0, 0];
 if (fs.existsSync(VOTOS_FILE)) {
   try {
-    const data = fs.readFileSync(VOTOS_FILE, 'utf8');
-    votos = JSON.parse(data);
+    const data = JSON.parse(fs.readFileSync(VOTOS_FILE, 'utf8'));
+    if (Array.isArray(data) && data.length === votos.length && data.every(vote => Number.isInteger(vote) && vote >= 0)) {
+      votos = data;
+    } else {
+      console.warn('votos.json contiene datos inválidos; se restablece a cero');
+    }
   } catch (err) {
     console.error('Error reading votos.json:', err);
   }
-} else {
+}
+
+function saveVotes() {
   fs.writeFileSync(VOTOS_FILE, JSON.stringify(votos));
 }
+
+saveVotes();
 
 const wss = new WebSocketServer({ port: PORT });
 
@@ -30,26 +40,21 @@ wss.on('connection', ws => {
 
   ws.on('message', message => {
     try {
-      console.log("missatge rebut "+message)
-      
-      const parsedMessage = JSON.parse(message);
-      if (parsedMessage.hasOwnProperty('vote')) {
-        const voteIndex = parsedMessage.vote;
-        if (voteIndex >= 0 && voteIndex < votos.length) {
-          votos[voteIndex]++;
-          console.log(`Vote received for option ${voteIndex + 1}. New votes: ${votos}`);
+      const parsedMessage = JSON.parse(String(message));
+      const voteIndex = parsedMessage.vote;
 
-          // Save votes to file
-          fs.writeFileSync(VOTOS_FILE, JSON.stringify(votos));
+      if (Number.isInteger(voteIndex) && voteIndex >= 0 && voteIndex < votos.length) {
+        votos[voteIndex]++;
+        console.log(`Vote received for option ${voteIndex + 1}. New votes: ${votos}`);
 
-          // Broadcast the updated results to all connected clients
-          const updateMessage = JSON.stringify(votos);
-          wss.clients.forEach(client => {
-            if (client.readyState === client.OPEN) {
-              client.send(updateMessage);
-            }
-          });
-        }
+        saveVotes();
+
+        const updateMessage = JSON.stringify(votos);
+        wss.clients.forEach(client => {
+          if (client.readyState === WebSocket.OPEN) {
+            client.send(updateMessage);
+          }
+        });
       }
     } catch (error) {
       console.error('Failed to parse message or process vote:', error);
