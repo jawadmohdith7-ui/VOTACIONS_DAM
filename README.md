@@ -344,7 +344,6 @@ El **protocol** entre client i servidor és minúscul:
 ## Idees per ampliar (exercicis)
 
 - Utilitzar una **guarda de navegació** (`router.beforeEach`) en lloc de comprovar el login dins de la vista.
-- Evitar el reintent automàtic quan es tanca la connexió **voluntàriament** (ara `onclose` sempre reconnecta, fins i tot després de `disconnect()`).
 - Mostrar el nom i la imatge de l'usuari (ja estan al store) a la capçalera.
 - Limitar a un vot per usuari.
 - Moure la URL del WebSocket a una variable d'entorn de Vite (`import.meta.env`).

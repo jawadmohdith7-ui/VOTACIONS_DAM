@@ -26,10 +26,11 @@ onUnmounted(() => {
   }
 });
 
-function registrarVot(vot) {
-  alert("Vot registrat");
-  if (wsService) {
-    wsService.sendVote(vot);
+function gestioVot(id) {
+  if (wsService && wsService.sendVote(id)) {
+    alert("Vot registrat");
+  } else {
+    alert("No hi ha connexió amb el servidor, torna-ho a provar");
   }
 }
 </script>
@@ -43,7 +44,7 @@ function registrarVot(vot) {
         <botoVotar
           :voteCount="store.votos[index]"
           :idOption="index"
-          @votar="registrarVot"
+          @votar="gestioVot"
         >
         {{actual}}
         </botoVotar>
